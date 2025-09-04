@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>PartyPlus</title>
+  <style>
+    body { margin:0; font-family:sans-serif; background:#0f0e17; color:#fff; }
+    main { max-width:900px; margin:0 auto; padding:16px; }
+    h1 { margin:8px 0 }
+    p { color:#bdbbe0 }
+    .card { background:#1f1e2e; border-radius:16px; padding:14px; margin:12px 0 }
+    .btn { background:#7a5cff; color:#fff; border:0; border-radius:12px; padding:10px 14px; font-weight:700; cursor:pointer }
+    .input { background:#1b1a29; border:1px solid #2a2940; color:#fff; border-radius:10px; padding:10px }
+    canvas { background:#fff; border-radius:12px; height:300px }
+  </style>
+</head>
+<body>
+<main>
+  <h1>PartyPlus</h1>
+  <p>Draw &amp; Guess, Spy &amp; Beat-Tap – Lite Version (offline, ohne Tracking).</p>
+
+  <div class="card">
+    <h2>Draw &amp; Guess</h2>
+    <canvas id="c" width="640" height="300"></canvas><br>
+    <button class="btn" id="clear">Leeren</button>
+  </div>
+
+  <div class="card">
+    <h2>Who’s the Spy</h2>
+    <button class="btn" id="round">Neue Runde</button>
+    <p id="word" style="margin-top:8px;color:#fff"></p>
+  </div>
+
+  <div class="card">
+    <h2>Beat-Tap</h2>
+    <input id="bpm" class="input" type="number" min="60" max="180" value="100"> BPM
+    <button class="btn" id="start">Start</button>
+    <button class="btn" id="stop" style="background:#2a2940">Stopp</button>
+    <h3>Score: <span id="score">0</span></h3>
+    <button class="btn" id="tap" style="width:180px;height:180px;border-radius:90px;font-size:24px">TAP</button>
+  </div>
+</main>
+
+<script>
+// Draw & Guess
+const c=document.getElementById('c'),g=c.getContext('2d');
+g.lineWidth=3; g.lineCap='round'; g.strokeStyle='#111';
+let down=false,cur={x:0,y:0};
+function pos(e){const r=c.getBoundingClientRect();const t=e.touches?e.touches[0]:e;
+  return {x:(t.clientX-r.left)*c.width/r.width,y:(t.clientY-r.top)*c.height/r.height}}
+c.onmousedown=e=>{down=true;cur=pos(e)};
+c.onmousemove=e=>{if(!down)return;const p=pos(e);g.beginPath();g.moveTo(cur.x,cur.y);g.lineTo(p.x,p.y);g.stroke();cur=p};
+window.onmouseup=()=>down=false;
+c.ontouchstart=e=>{down=true;cur=pos(e);e.preventDefault()};
+c.ontouchmove=e=>{if(!down)return;const p=pos(e);g.beginPath();g.moveTo(cur.x,cur.y);g.lineTo(p.x,p.y);g.stroke();cur=p;e.preventDefault()};
+c.ontouchend=e=>{down=false;e.preventDefault()};
+document.getElementById('clear').onclick=()=>g.clearRect(0,0,c.width,c.height);
+
+// Spy
+const words=['Kaffee','Strand','Bibliothek','Bäckerei','Rakete','Theater','U-Bahn','Stadion','Laptop','Krone'];
+document.getElementById('round').onclick=()=>{
+  const w=words[Math.floor(Math.random()*words.length)];
+  document.getElementById('word').textContent='Dein Wort: '+w+'  (eine Person ist SPY)';
+};
+
+// Beat-Tap
+let running=false,ms=600,score=0,timer=null;
+document.getElementById('start').onclick=()=>{
+  const bpm=parseInt(document.getElementById('bpm').value||'100',10);
+  ms=Math.round(60000/bpm); running=true;
+  if(timer)clearInterval(timer); timer=setInterval(()=>{},ms);
+};
+document.getElementById('stop').onclick=()=>{
+  running=false; if(timer){clearInterval(timer);timer=null;}
+};
+document.getElementById('tap').onclick=()=>{
+  if(!running)return;
+  const now=performance.now(); const phase=now%ms; const dist=Math.min(phase,ms-phase);
+  score+=dist<=60?3:dist<=120?2:dist<=200?1:0;
+  document.getElementById('score').textContent=String(score);
+};
+</script>
+</body>
+</html>
